@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Y aller</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 40rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.5;
+    }
+
+    .lieu {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: .6rem 1.1rem;
+      background: #006979;
+      color: #fff;
+      border-radius: 4px;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .btn:hover,
+    .btn:focus {
+      background: #006169;
+    }
+
+    code {
+      background: #f4f4f4;
+      padding: .1rem .3rem;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Bouton « Y aller »</h1>
+  <p>
+    Exemple d'un lien d'itinéraire qui n'impose pas d'application GPS :
+  </p>
+  <ul>
+    <li><strong>Android</strong> : lien <code>geo:</code>, le système ouvre l'appli GPS par défaut ou propose un choix.
+    </li>
+    <li><strong>iOS</strong> : ouverture de Plans (appli native).</li>
+    <li><strong>Ordinateur</strong> : calcul d'itinéraire sur OpenStreetMap, destination préremplie.</li>
+  </ul>
+
+  <div class="lieu">
+    <h2>Siège de Réseau Canopé</h2>
+    <p>Chasseneuil-du-Poitou (Futuroscope)</p>
+    <!--
+      Le href pointe vers OpenStreetMap par défaut si JavaScript est désactivé. Le script remplace le comportement selon l'appareil.
+    -->
+    <a class="btn js-itineraire"
+      href="https://www.openstreetmap.org/directions?route=;46.65931524282582,0.3658421123351051#map=17/46.65931524282582/0.3658421123351051"
+      data-lat="46.65931524282582" data-lng="0.3658421123351051" data-label="Siège de Réseau Canopé" target="_blank"
+      rel="noopener">
+      Y aller
+    </a>
+  </div>
+
+  <script>
+    // Niveau de zoom initial sur le point d'arrivée
+    const ZOOM = 17;
+
+    function lienItineraire(lat, lng, label) {
+      const ua = navigator.userAgent;
+      const nom = encodeURIComponent(label);
+
+      // Android : le système choisit l'appli GPS (ou propose un choix)
+      if (/Android/i.test(ua)) {
+        return `geo:${lat},${lng}?q=${lat},${lng}(${nom})`;
+      }
+
+      // iOS (iPadOS récent se déclare comme un Mac, d'où le test tactile)
+      const estIOS = /iPhone|iPad|iPod/i.test(ua) ||
+        (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+      if (estIOS) {
+        return `https://maps.apple.com/?daddr=${lat},${lng}&q=${nom}&ll=${lat},${lng}&z=${ZOOM}`;
+      }
+
+      // Ordinateur : OpenStreetMap, carte centrée et zoomée sur l'arrivée,
+      // l'usager saisit son point de départ
+      return `https://www.openstreetmap.org/directions?route=;${lat},${lng}#map=${ZOOM}/${lat}/${lng}`;
+    }
+
+    document.querySelectorAll('.js-itineraire').forEach((lien) => {
+      const {lat, lng, label} = lien.dataset;
+      const url = lienItineraire(lat, lng, label);
+      lien.href = url;
+
+      // Sur mobile, on ouvre dans le même onglet (l'appli prend le relais)
+      if (!url.startsWith('https://www.openstreetmap.org')) {
+        lien.removeAttribute('target');
+      }
+    });
+  </script>
+
+</body>
+
+</html>
